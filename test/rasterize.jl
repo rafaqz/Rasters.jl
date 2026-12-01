@@ -489,6 +489,23 @@ end
     @test_warn "Destination is empty" rasterize!(A1[1:0, 1:0], polygon; to=A1[1:0, 1:0], fill=1, missingval=0)
 end
 
+@testset "Cant rasterize to an Irregular lookup with undefined bounds" begin
+    # A `Raster` built from a plain `Vector` of coordinates has an `Irregular` span with
+    # `nothing` bounds, so pixel intervals cannot be determined. We should get an
+    # informative `ArgumentError` rather than an opaque `MethodError`.
+    vecraster = Raster(zeros(Int, 3, 3), (X([1.0, 2.0, 3.0]), Y([1.0, 2.0, 3.0])); missingval=0)
+    @test_throws ArgumentError rasterize(polygon; to=vecraster, fill=1)
+    # A `Regular` lookup built from a range works fine.
+    rangeraster = Raster(zeros(Int, 3, 3), (X(1.0:1.0:3.0), Y(1.0:1.0:3.0)); missingval=0)
+    @test rasterize(last, polygon; to=rangeraster, fill=1) isa Raster
+    # An `Irregular` lookup with explicit bounds is also fine.
+    boundsraster = Raster(zeros(Int, 3, 3),
+        (X(Sampled([1.0, 2.0, 3.0], ForwardOrdered(), Irregular(0.5, 3.5), Intervals(Center()), NoMetadata())),
+         Y(Sampled([1.0, 2.0, 3.0], ForwardOrdered(), Irregular(0.5, 3.5), Intervals(Center()), NoMetadata())));
+        missingval=0)
+    @test rasterize(last, polygon; to=boundsraster, fill=1) isa Raster
+end
+
 @testset "coverage" begin
     @time covsum = coverage(sum, shphandle.shapes; threaded=false, res=1, scale=10)
     @time covunion = coverage(union, shphandle.shapes; threaded=false, res=1, scale=10)
@@ -618,6 +635,41 @@ end
         @test count(x -> x == [2], result) == 12
         @test count(x -> x == [1, 2], result) == 12
     end 
+
+    @testset "mutable init copy for Set" begin
+        stringvals = ["a", "b", "a", "c", "b"]
+        r = rasterize(pointvec; to=A1, fill=stringvals, op=push!, 
+            init=Set{String}(), missingval=missing)
+        @test eltype(r) === Union{Set{String}, Missing}
+        @test ismissing(r[1,1])
+        @test r[1,31] == Set(["a", "b"])
+        @test r[1,11] == Set(["b"])
+    end
+
+    @testset "Characters appended to a string" begin
+        charvals = ['a', 'b', 'a', 'c', 'b']
+        r = rasterize(pointvec; to=A1, fill=charvals, op=*, 
+            init="", missingval=missing)
+        @test eltype(r) === Union{String, Missing}
+        @test ismissing(r[1,1])
+        @test r[1,31] == "ab"
+        @test r[1,11] == "b"
+    end
+
+    @testset "Union types" begin
+        vals = Union{Int, Float64}[0, 0, 0, 0, 0.5]
+        r = rasterize(sum, pointvec; to=A1, fill=vals)
+        @test eltype(r) === Union{Float64, Missing}
+        @test ismissing(r[1,1])
+        @test r[1,31] == 0.5
+        @test r[1,11] == 0
+    end
+
+    @testset "Too difficult types throw an informative error" begin
+        vals = Union{Int, String}[1:4; "a"]
+        @test_throws "Cannot determine a default value for fill type Any" rasterize(
+            pointvec; to=A1, fill=vals, op = (x,y) -> string(x) * string(y), init = "")
+    end
 end
 
 @testset "threaded reduction warnings" begin
