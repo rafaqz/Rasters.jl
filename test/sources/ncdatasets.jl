@@ -626,6 +626,24 @@ if !haskey(ENV, "CI") && isfile(h5path)
     end
 end
 
+@testset "open reads layers from the selected group" begin
+    mktempdir() do dir
+        path = joinpath(dir, "groups.nc")
+        NCDatasets.NCDataset(path, "c") do ds
+            NCDatasets.defVar(ds, "x", [1, 2], ("x",))
+            NCDatasets.defVar(ds, "temperature", [20, 21], ("x",))
+            group = NCDatasets.defGroup(ds, "forecast")
+            NCDatasets.defVar(group, "temperature", [30, 31], ("x",))
+            NCDatasets.defVar(group, "humidity", [60, 61], ("x",))
+        end
+        stack = RasterStack(path; group=:forecast, lazy=true)
+        open(stack) do opened
+            @test Array(opened.temperature) == [30, 31]
+            @test Array(opened.humidity) == [60, 61]
+        end
+    end
+end
+
 @testset "OpenStack indexing" begin
     DiskArrays.allowscalar(true)
     filename = tempname() * ".nc"
