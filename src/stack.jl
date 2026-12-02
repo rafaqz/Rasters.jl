@@ -541,10 +541,9 @@ end
 
 # Open a single file stack
 function Base.open(f::Function, st::AbstractRasterStack{K}; kw...) where K
-    ost = OpenStack(parent(st))
-    out = f(rebuild(st; data=ost))
-    close(ost)
-    return out
+    open(parent(st)) do ost
+        f(rebuild(st; data=ost))
+    end
 end
 # Open a multi-file stack or just apply f to a memory backed stack
 function Base.open(f::Function, st::AbstractRasterStack{<:Any,<:Any,<:Any,<:NamedTuple}; kw...)
