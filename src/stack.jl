@@ -509,7 +509,7 @@ function RasterStack(ds;
     data = if lazy
         vars = ntuple(i -> layers.vars[i], length(name))
         mods = ntuple(i -> mod_vec[i], length(name))
-        FileStack{typeof(source)}(ds, filename; name, group, mods, vars, source)
+        FileStack(source, ds, filename; name, group, mods, vars)
     else
         map(layers.vars, layermetadata_vec, mod_vec) do var, md, mod
             modvar = _maybe_modify(var, mod)
