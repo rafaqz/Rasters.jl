@@ -97,6 +97,8 @@ const SOURCE_KEYWORD = """
     To manually force, a `Symbol` can be passed `:gdal`, `:netcdf`, `:grd`, `:grib`.
     The internal [`Rasters.Source`](@ref) objects, such as `Rasters.GDALsource()`, 
     `Rasters.GRIBsource()` or `Rasters.NCDsource()` can also be used.
+    Keywords passed to these are passed to the source package's dataset constructor,
+    e.g. `Rasters.Zarrsource(; consolidated=true)`.
 """
 const EXT_KEYWORD = """
 - `ext`: filename extension such as ".tiff" or ".nc". 

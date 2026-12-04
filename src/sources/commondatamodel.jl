@@ -67,11 +67,9 @@ end
 
 Raster(ds::AbstractVariable; kw...) = _raster(ds; kw...)
 
-function _open(f, source::CDMsource, filename::AbstractString;
-    write=false, constructor_kw::NamedTuple=(;), kw...
-)
+function _open(f, source::CDMsource, filename::AbstractString; write=false, kw...)
     checkfilename(source, filename)
-    ds = sourceconstructor(source)(filename, openmode(write); constructor_kw...)
+    ds = sourceconstructor(source)(filename, openmode(write); source.kw...)
     _open(f, source, ds; kw...)
 end
 function _open(f, source::CDMsource, ds::AbstractDataset; 

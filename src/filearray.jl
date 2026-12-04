@@ -5,10 +5,9 @@ Filearray is a DiskArrays.jl `AbstractDiskArray`. Instead of holding
 an open object, it just holds a filename string that is opened lazily
 when it needs to be read.
 
-`constructor_kw` holds keywords for the source package's dataset constructor
-(e.g. Zarr `consolidated`), passed again every time the file is reopened.
+The `source` is kept so its keywords are used every time the file is reopened.
 """
-struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications,OK<:NamedTuple} <: DiskArrays.AbstractDiskArray{T,N}
+struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications} <: DiskArrays.AbstractDiskArray{T,N}
     filename::String
     size::NTuple{N,Int}
     name::Na
@@ -17,7 +16,7 @@ struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications,OK<:NamedTuple} <: Di
     haschunks::HC
     mod::M
     write::Bool
-    constructor_kw::OK
+    source::S
 end
 function FileArray{S,T,N}(
     filename,
@@ -28,10 +27,10 @@ function FileArray{S,T,N}(
     haschunks::HC,
     mod::M,
     write::Bool,
-    constructor_kw::OK=NamedTuple(),
-) where {S,T,N,Na,G,EC,HC,M,OK}
-    FileArray{S,T,N,Na,G,EC,HC,M,OK}(
-        String(filename), size, name, group, eachchunk, haschunks, mod, write, constructor_kw
+    source::S=S(),
+) where {S,T,N,Na,G,EC,HC,M}
+    FileArray{S,T,N,Na,G,EC,HC,M}(
+        String(filename), size, name, group, eachchunk, haschunks, mod, write, source
     )
 end
 function FileArray{S,T,N}(filename::AbstractString, size::Tuple;
@@ -41,11 +40,11 @@ function FileArray{S,T,N}(filename::AbstractString, size::Tuple;
     haschunks=DA.Unchunked(),
     mod,
     write=false,
-    constructor_kw=NamedTuple(),
+    source=S(),
 ) where {S,T,N}
     name = isnokw(name) ? nothing : name
     group = isnokw(group) ? nothing : group
-    FileArray{S,T,N}(filename, size, name, group, eachchunk, haschunks, mod, write, constructor_kw)
+    FileArray{S,T,N}(filename, size, name, group, eachchunk, haschunks, mod, write, source)
 end
 function FileArray{S}(
     var::AbstractArray{<:Any,N}, filename; mod, kw...
@@ -61,15 +60,14 @@ ConstructionBase.constructorof(::Type{<:FileArray{S,T,N}}) where {S,T,N} = FileA
 
 filename(A::FileArray) = A.filename
 mod(A::FileArray) = A.mod
-constructor_kw(A::FileArray) = A.constructor_kw
 DD.name(A::FileArray) = A.name
 Base.size(A::FileArray) = A.size
 DA.eachchunk(A::FileArray) = A.eachchunk
 DA.haschunks(A::FileArray) = A.haschunks
 
 # Run function `f` on the result of _open for the file type
-function Base.open(f::Function, A::FileArray{S}; write=A.write, kw...) where S
-    _open(f, S(), filename(A); name=name(A), group=A.group, write, mod=mod(A), constructor_kw=constructor_kw(A), kw...)
+function Base.open(f::Function, A::FileArray; write=A.write, kw...)
+    _open(f, A.source, filename(A); name=name(A), group=A.group, write, mod=mod(A), kw...)
 end
 
 function DA.readblock!(A::FileArray, dst, r::AbstractUnitRange...)

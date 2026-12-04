@@ -325,10 +325,10 @@ function Raster{T}(::UndefInitializer, ext::Extents.Extent;
     Raster{T}(undef, dims; kw...)
 end
 # Load a Raster from a string filename
-function Raster(filename::AbstractString; source=nokw, constructor_kw::NamedTuple=(;), kw...)
+function Raster(filename::AbstractString; source=nokw, kw...)
     source = sourcetrait(filename, source)
-    _open(filename; source, mod=nothing, constructor_kw) do ds
-        _raster(ds; filename, source, constructor_kw, kw...)
+    _open(filename; source, mod=nothing) do ds
+        _raster(ds; filename, source, kw...)
     end::Raster
 end
 # Load a Raster from an opened Dataset
@@ -356,7 +356,6 @@ function _raster(ds;
     raw::Bool=false,
     mod=nokw,
     f=identity,
-    constructor_kw::NamedTuple=(;),
 )::Raster
     _maybe_warn_replace_missing(replace_missing)
     # `raw` option will ignore `scaled` and `missingval`
@@ -375,7 +374,7 @@ function _raster(ds;
         data_out = if lazy
             # Define a lay FileArray
             FileArray{typeof(source)}(var, filename;
-                name=name1, group, mod, write, constructor_kw
+                name=name1, group, mod, write, source
             )
         else
             modvar = _maybe_modify(var, mod)
