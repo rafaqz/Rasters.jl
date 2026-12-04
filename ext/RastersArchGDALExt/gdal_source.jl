@@ -98,7 +98,7 @@ end
 function RA._open(f, ::GDALsource, filename::AbstractString; 
     write=false,
     mod=RA.NoMod(),
-    constructor_kw::NamedTuple=NamedTuple(),
+    constructor_kw::NamedTuple=(;),
     kw...
 )
     # Check the file actually exists because the GDAL error is unhelpful

@@ -179,17 +179,9 @@ end
 end
 
 @testset "backend-specific open kwargs persist across lazy reopen" begin
-    # Regression test: a lazily-read layer that is only discoverable under a
+    # A lazily-read layer that is only discoverable under a
     # backend-specific open option (e.g. Zarr `consolidated`) must still be
     # reachable once the underlying `FileArray` reopens the store to read data,
-    # not just at initial layer discovery.
-    #
-    # Simulates a real-world case (ARCO-ERA5's incomplete store listing, fixed
-    # by ZarrDatasets.jl's `consolidated` keyword): consolidate metadata while
-    # both `a` and `b` exist, then delete `b`'s `.zarray` marker so plain
-    # listing can no longer find it -- but its chunk data and consolidated
-    # metadata entry remain, so `consolidated=true` can still discover and
-    # read it.
     kwpath = tempname() * ".zarr"
     kwzg = zgroup(kwpath)
     ka = zcreate(Float64, kwzg, "a", 4; attrs=Dict("_ARRAY_DIMENSIONS" => ["x"]))
@@ -212,8 +204,6 @@ end
     @test collect(st_cons[:b]) == [10.0, 20.0, 30.0, 40.0]
     @test collect(st_cons[:a]) == [1.0, 2.0, 3.0, 4.0]
 
-    # Unrecognized top-level keywords must still error -- `constructor_kw` is a
-    # deliberately separate channel, not a generic catch-all that would mask
-    # keyword typos/misuse.
-    @test_throws MethodError RasterStack(kwpath; source=Zarrsource(), lazy=true, totally_bogus_kwarg=true)
+    # Unrecognized top-level keywords must still error
+    @test_throws MethodError RasterStack(kwpath; source=Zarrsource(), lazy=true, totally_bogus_kw=true)
 end

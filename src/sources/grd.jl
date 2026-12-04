@@ -274,7 +274,7 @@ end
 
 # Rasters methods
 function _open(f, source::GRDsource, filename::AbstractString;
-    constructor_kw::NamedTuple=NamedTuple(), kw...
+    constructor_kw::NamedTuple=(;), kw...
 )
     isfile(filename) || _filenotfound_error(filename)
     _open(f, source, GRDdataset(filename; constructor_kw...); kw...)

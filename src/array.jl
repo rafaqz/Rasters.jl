@@ -325,7 +325,7 @@ function Raster{T}(::UndefInitializer, ext::Extents.Extent;
     Raster{T}(undef, dims; kw...)
 end
 # Load a Raster from a string filename
-function Raster(filename::AbstractString; source=nokw, constructor_kw::NamedTuple=NamedTuple(), kw...)
+function Raster(filename::AbstractString; source=nokw, constructor_kw::NamedTuple=(;), kw...)
     source = sourcetrait(filename, source)
     _open(filename; source, mod=nothing, constructor_kw) do ds
         _raster(ds; filename, source, constructor_kw, kw...)
@@ -356,7 +356,7 @@ function _raster(ds;
     raw::Bool=false,
     mod=nokw,
     f=identity,
-    constructor_kw::NamedTuple=NamedTuple(),
+    constructor_kw::NamedTuple=(;),
 )::Raster
     _maybe_warn_replace_missing(replace_missing)
     # `raw` option will ignore `scaled` and `missingval`

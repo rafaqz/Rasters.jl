@@ -21,9 +21,9 @@ struct FileStack{S,Na,T,SZ,G<:Union{AbstractString,Symbol,Nothing},EC,HC,M,OK<:N
 end
 function FileStack{S,Na,T}(
     filename::AbstractString, sizes::SZ, group::G, eachchunk::EC, haschunks::HC, mods::M, write::Bool,
-    constructor_kw::OK=NamedTuple(),
-) where {S,Na,T,SZ,G,EC,M,HC,OK}
-    FileStack{S,Na,T,SZ,G,EC,HC,M,OK}(String(filename), sizes, group, eachchunk, haschunks, mods, write, constructor_kw)
+    constructor_kw::CK=(;),
+) where {S,Na,T,SZ,G,EC,M,HC,CK}
+    FileStack{S,Na,T,SZ,G,EC,HC,M,CK}(String(filename), sizes, group, eachchunk, haschunks, mods, write, constructor_kw)
 end
 function FileStack{source}(ds::AbstractDataset, filename::AbstractString;
     write::Bool=false,
@@ -31,7 +31,7 @@ function FileStack{source}(ds::AbstractDataset, filename::AbstractString;
     name::NTuple{N,Symbol},
     vars,
     mods,
-    constructor_kw=NamedTuple(),
+    constructor_kw=(;),
 ) where {source,N}
     T = NamedTuple{name,Tuple{map(_mod_eltype, vars, mods)...}}
     layersizes = map(size, vars)

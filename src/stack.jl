@@ -417,7 +417,7 @@ function RasterStack(filename::AbstractString;
     replace_missing=nokw, # deprecated
     # See `FileArray`. Kept separate from `kw...` so it can't reach (and get
     # rejected by, or silently mask typos in) strict-kwarg postprocessing.
-    constructor_kw::NamedTuple=NamedTuple(),
+    constructor_kw::NamedTuple=(;),
     kw...
 )
     _maybe_warn_replace_missing(replace_missing)
@@ -476,7 +476,7 @@ function RasterStack(ds;
     lazy::Bool=false,
     verbose::Bool=true,
     raw::Bool=false,
-    constructor_kw::NamedTuple=NamedTuple(),
+    constructor_kw::NamedTuple=(;),
     kw...
 )
     check_multilayer_dataset(ds)

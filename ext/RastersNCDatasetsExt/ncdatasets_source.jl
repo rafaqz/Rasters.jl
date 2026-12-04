@@ -7,7 +7,7 @@ Base.close(os::RA.OpenStack{NCDsource}) = NCD.close(RA.dataset(os))
 
 # NCDatasets.jl needs manual closing of files
 function RA._open(f, source::NCDsource, filename::AbstractString;
-    write=false, constructor_kw::NamedTuple=NamedTuple(), kw...
+    write=false, constructor_kw::NamedTuple=(;), kw...
 )
     RA.checkfilename(source, filename)
     ds = RA.sourceconstructor(source)(filename, RA.openmode(write); constructor_kw...) do ds
