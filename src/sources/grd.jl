@@ -275,7 +275,7 @@ end
 # Rasters methods
 function _open(f, source::GRDsource, filename::AbstractString; kw...)
     isfile(filename) || _filenotfound_error(filename)
-    _open(f, source, GRDdataset(filename); kw...)
+    _open(f, source, GRDdataset(filename; source.kw...); kw...)
 end
 function _open(f, source::GRDsource, ds::GRDdataset; write=false, kw...)
     _mmapgrd(ds; write) do mm

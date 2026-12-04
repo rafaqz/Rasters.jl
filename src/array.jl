@@ -374,7 +374,7 @@ function _raster(ds;
         data_out = if lazy
             # Define a lay FileArray
             FileArray{typeof(source)}(var, filename;
-                name=name1, group, mod, write
+                name=name1, group, mod, write, source
             )
         else
             modvar = _maybe_modify(var, mod)

@@ -444,7 +444,7 @@ function RasterStack(filename::AbstractString;
             # Maybe split the stack into separate arrays to remove extra dims.
             isnokw(name) ? l_st : maplayers(identity, l_st)
         else # With bands actings as layers
-            raster = Raster(filename; 
+            raster = Raster(filename;
                 source, lazy, missingval, scaled, coerce, dropband=false,
             )
             RasterStack(raster; kw...)
@@ -509,7 +509,7 @@ function RasterStack(ds;
     data = if lazy
         vars = ntuple(i -> layers.vars[i], length(name))
         mods = ntuple(i -> mod_vec[i], length(name))
-        FileStack{typeof(source)}(ds, filename; name, group, mods, vars)
+        FileStack{typeof(source)}(ds, filename; name, group, mods, vars, source)
     else
         map(layers.vars, layermetadata_vec, mod_vec) do var, md, mod
             modvar = _maybe_modify(var, mod)

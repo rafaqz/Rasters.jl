@@ -5,17 +5,35 @@
 Abstract type for all sources.  This is used to dispatch on the source
 backend to use for reading a file.  The source is determined by the file
 extension, or by the source keyword argument.
+
+Keywords passed to a source, e.g. `Zarrsource(; consolidated=true)`, are passed
+to the source package's dataset constructor every time the file is opened.
 """
 abstract type Source end
 
 abstract type CDMsource <: Source end
 
-struct GRIBsource <: CDMsource end
-struct NCDsource <: CDMsource end
-struct Zarrsource <: CDMsource end
+struct GRIBsource <: CDMsource
+    kw::NamedTuple
+end
+struct NCDsource <: CDMsource
+    kw::NamedTuple
+end
+struct Zarrsource <: CDMsource
+    kw::NamedTuple
+end
 
-struct GRDsource <: Source end
-struct GDALsource <: Source end
+struct GRDsource <: Source
+    kw::NamedTuple
+end
+struct GDALsource <: Source
+    kw::NamedTuple
+end
+
+(::Type{S})(; kw...) where S<:Source = S(values(kw))
+
+# The source without keywords, for lookups by source type
+basesource(s::Source) = typeof(s)()
 
 # Deprecations
 const CDMfile = CDMsource
@@ -62,7 +80,7 @@ const EXT2SOURCE = Dict(
 struct BackendException <: Exception
     backend
 end
-BackendException(s::Source) = BackendException(SOURCE2PACKAGENAME[s])
+BackendException(s::Source) = BackendException(SOURCE2PACKAGENAME[basesource(s)])
 
 # error message to show when backend is not loaded
 function Base.showerror(io::IO, e::BackendException)

@@ -17,25 +17,28 @@ struct FileStack{S,Na,T,SZ,G<:Union{AbstractString,Symbol,Nothing},EC,HC,M}
     haschunks::HC
     mods::M
     write::Bool
+    source::S
 end
 function FileStack{S,Na,T}(
-    filename::AbstractString, sizes::SZ, group::G, eachchunk::EC, haschunks::HC, mods::M, write::Bool
+    filename::AbstractString, sizes::SZ, group::G, eachchunk::EC, haschunks::HC, mods::M, write::Bool,
+    source::S=S(),
 ) where {S,Na,T,SZ,G,EC,M,HC}
-    FileStack{S,Na,T,SZ,G,EC,HC,M}(String(filename), sizes, group, eachchunk, haschunks, mods, write)
+    FileStack{S,Na,T,SZ,G,EC,HC,M}(String(filename), sizes, group, eachchunk, haschunks, mods, write, source)
 end
-function FileStack{source}(ds::AbstractDataset, filename::AbstractString;
-    write::Bool=false, 
+function FileStack{S}(ds::AbstractDataset, filename::AbstractString;
+    write::Bool=false,
     group=nokw,
-    name::NTuple{N,Symbol}, 
+    name::NTuple{N,Symbol},
     vars,
     mods,
-) where {source,N}
+    source=S(),
+) where {S,N}
     T = NamedTuple{name,Tuple{map(_mod_eltype, vars, mods)...}}
     layersizes = map(size, vars)
     eachchunk = map(DiskArrays.eachchunk, vars)
     haschunks = map(DiskArrays.haschunks, vars)
     group = isnokw(group) ? nothing : group
-    return FileStack{source,name,T}(filename, layersizes, group, eachchunk, haschunks, mods, write)
+    return FileStack{S,name,T}(filename, layersizes, group, eachchunk, haschunks, mods, write, source)
 end
 
 # FileStack has `S,Na,T` parameters that are not recoverable from fields.
@@ -61,7 +64,7 @@ function Base.getindex(fs::FileStack{S,Na,T}, name::Symbol) where {S,Na,T}
     haschunks = fs.haschunks[i]
     mod = fs.mods[i]
     N = length(size)
-    return FileArray{S,_itype(T, i),N}(filename(fs), size, name, fs.group, eachchunk, haschunks, mod, fs.write)
+    return FileArray{S,_itype(T, i),N}(filename(fs), size, name, fs.group, eachchunk, haschunks, mod, fs.write, fs.source)
 end
 
 @inline _itype(::Type{<:NamedTuple{<:Any,T}}, i) where T = T.parameters[i]

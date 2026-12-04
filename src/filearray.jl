@@ -4,6 +4,8 @@
 Filearray is a DiskArrays.jl `AbstractDiskArray`. Instead of holding
 an open object, it just holds a filename string that is opened lazily
 when it needs to be read.
+
+The `source` is kept so its keywords are used every time the file is reopened.
 """
 struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications} <: DiskArrays.AbstractDiskArray{T,N}
     filename::String
@@ -14,6 +16,7 @@ struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications} <: DiskArrays.Abstra
     haschunks::HC
     mod::M
     write::Bool
+    source::S
 end
 function FileArray{S,T,N}(
     filename,
@@ -24,9 +27,10 @@ function FileArray{S,T,N}(
     haschunks::HC,
     mod::M,
     write::Bool,
+    source::S=S(),
 ) where {S,T,N,Na,G,EC,HC,M}
     FileArray{S,T,N,Na,G,EC,HC,M}(
-        String(filename), size, name, group, eachchunk, haschunks, mod, write
+        String(filename), size, name, group, eachchunk, haschunks, mod, write, source
     )
 end
 function FileArray{S,T,N}(filename::AbstractString, size::Tuple;
@@ -35,11 +39,12 @@ function FileArray{S,T,N}(filename::AbstractString, size::Tuple;
     eachchunk=size,
     haschunks=DA.Unchunked(),
     mod,
-    write=false
+    write=false,
+    source=S(),
 ) where {S,T,N}
     name = isnokw(name) ? nothing : name
     group = isnokw(group) ? nothing : group
-    FileArray{S,T,N}(filename, size, name, group, eachchunk, haschunks, mod, write)
+    FileArray{S,T,N}(filename, size, name, group, eachchunk, haschunks, mod, write, source)
 end
 function FileArray{S}(
     var::AbstractArray{<:Any,N}, filename; mod, kw...
@@ -61,8 +66,8 @@ DA.eachchunk(A::FileArray) = A.eachchunk
 DA.haschunks(A::FileArray) = A.haschunks
 
 # Run function `f` on the result of _open for the file type
-function Base.open(f::Function, A::FileArray{S}; write=A.write, kw...) where S
-    _open(f, S(), filename(A); name=name(A), group=A.group, write, mod=mod(A), kw...)
+function Base.open(f::Function, A::FileArray; write=A.write, kw...)
+    _open(f, A.source, filename(A); name=name(A), group=A.group, write, mod=mod(A), kw...)
 end
 
 function DA.readblock!(A::FileArray, dst, r::AbstractUnitRange...)
