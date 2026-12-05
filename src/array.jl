@@ -326,6 +326,7 @@ function Raster{T}(::UndefInitializer, ext::Extents.Extent;
 end
 # Load a Raster from a string filename
 function Raster(filename::AbstractString; source=nokw, kw...)
+    filename = expanduser(filename)
     source = sourcetrait(filename, source)
     _open(filename; source, mod=nothing) do ds
         _raster(ds; filename, source, kw...)
