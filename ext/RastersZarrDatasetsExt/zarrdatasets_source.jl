@@ -4,6 +4,53 @@ RA.sourceconstructor(::Zarrsource) = ZD.ZarrDataset
 
 RA.checkfilename(::Zarrsource, filename) =
     isfile(filename) || isdir(filename) || RA._isurl(filename) || RA._filenotfound_error(filename)
+
+function Base.write(filename::AbstractString, source::Zarrsource, raster::RA.AbstractRaster;
+    append=false, force=false, kw...
+)
+    _write_zarr(filename, append, force) do dest
+        invoke(write, Tuple{AbstractString,RA.CDMsource,RA.AbstractRaster},
+            dest, source, raster; append, force, kw...)
+    end
+end
+
+function Base.write(filename::AbstractString, source::Zarrsource, stack::RA.AbstractRasterStack;
+    append=false, force=false, kw...
+)
+    _write_zarr(filename, append, force) do dest
+        invoke(write, Tuple{AbstractString,RA.CDMsource,RA.AbstractRasterStack},
+            dest, source, stack; append, force, kw...)
+    end
+end
+
+function _write_zarr(write_store, filename, append, force)
+    if append || !force || !isdir(filename)
+        return write_store(filename)
+    end
+
+    islink(filename) && throw(ArgumentError("Cannot overwrite a Zarr store through a symbolic link: $filename"))
+    # Confirm this is a Zarr dataset before moving it out of the way.
+    close(ZD.ZarrDataset(filename))
+    staging = mktempdir(dirname(abspath(filename)); cleanup=false)
+    previous = joinpath(staging, "previous")
+    replacement = joinpath(staging, "replacement")
+    try
+        write_store(replacement)
+        mv(filename, previous)
+        try
+            mv(replacement, filename)
+        catch
+            mv(previous, filename)
+            rethrow()
+        end
+        rm(previous; recursive=true)
+    finally
+        # Keep the original data available if restoring its path failed.
+        ispath(previous) || rm(staging; recursive=true, force=true)
+    end
+    return filename
+end
+
 # In ZarrDatasets, the file is open for reading the values and closed afterwards. 
 Base.close(os::RA.OpenStack{Zarrsource}) = nothing
 
