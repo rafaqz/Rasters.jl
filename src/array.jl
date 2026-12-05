@@ -172,13 +172,13 @@ function _open_one(f, A::AbstractRaster, fa::FileArray; kw...)
     end
 end
 
-_open_many(f, A::AbstractRaster, fas::Tuple; kw...) = _open_many(f, A, fas, (); kw...)
-function _open_many(f, A::AbstractRaster, fas::Tuple, oas::Tuple; kw...)
-    open(fas[1]; kw...) do oa
-        _open_many(f, A, Base.tail(fas), (oas..., oa); kw...)
+_open_many(f, A::AbstractRaster, fas::Tuple; kw...) = _open_many(f, A, fas, fas, (); kw...)
+function _open_many(f, A::AbstractRaster, fas::Tuple, remaining::Tuple, oas::Tuple; kw...)
+    open(first(remaining); kw...) do oa
+        _open_many(f, A, fas, Base.tail(remaining), (oas..., oa); kw...)
     end
 end
-function _open_many(f, A::AbstractRaster, fas::Tuple{}, oas::Tuple; kw...)
+function _open_many(f, A::AbstractRaster, fas::Tuple, remaining::Tuple{}, oas::Tuple; kw...)
     data = Flatten.reconstruct(parent(A), oas, FLATTEN_SELECT, FLATTEN_IGNORE)
     _restore_filearrays(f(rebuild(A; data)), fas, oas)
 end

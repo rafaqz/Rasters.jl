@@ -64,6 +64,12 @@ end
             @test all(Array(returned) .== 2)
             @test Array(open(dst -> view(dst, 1:1, :), lazy)) == fill(2f0, 1, 3)
             @test open(first, lazy) == 2
+
+            otherpath = joinpath(dir, "other.nc")
+            write(otherpath, raster)
+            other = Raster(otherpath; lazy=true)
+            combined = rebuild(lazy; data=parent(lazy) .+ parent(other))
+            @test Array(open(identity, combined)) == Array(raster) .+ 2
         end
     end
 
