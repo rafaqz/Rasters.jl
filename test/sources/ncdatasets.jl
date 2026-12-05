@@ -50,6 +50,23 @@ end
     @time eagerarray = Raster(ncsingle; lazy=false)
     @test_throws ArgumentError Raster("notafile.nc")
 
+    @testset "open returns a usable lazy raster" begin
+        mktempdir() do dir
+            path = joinpath(dir, "values.nc")
+            data = reshape(Float32.(1:6), 2, 3)
+            raster = Raster(data, (X(1:2), Y(1:3)); name=:values)
+            write(path, raster; missingval=Float32(-99))
+            lazy = Raster(path; lazy=true)
+            returned = open(lazy; write=true) do dst
+                dst .= 2
+            end
+            @test Rasters.isdisk(returned)
+            @test all(Array(returned) .== 2)
+            @test Array(open(dst -> view(dst, 1:1, :), lazy)) == fill(2f0, 1, 3)
+            @test open(first, lazy) == 2
+        end
+    end
+
     @testset "Raster from dataset" begin
         ds = NCDatasets.Dataset(ncsingle)
         var = CommonDataModel.variable(ds, "tos")

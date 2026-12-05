@@ -168,7 +168,7 @@ function _open_one(f, A::AbstractRaster, fa::FileArray; kw...)
     open(fa; kw...) do x
         # Rewrap the opened object where the FileArray was nested in the parent array
         data = Flatten.reconstruct(parent(A), (x,), FLATTEN_SELECT, FLATTEN_IGNORE)
-        f(rebuild(A; data))
+        _restore_filearrays(f(rebuild(A; data)), (fa,), (x,))
     end
 end
 
@@ -180,7 +180,17 @@ function _open_many(f, A::AbstractRaster, fas::Tuple, oas::Tuple; kw...)
 end
 function _open_many(f, A::AbstractRaster, fas::Tuple{}, oas::Tuple; kw...)
     data = Flatten.reconstruct(parent(A), oas, FLATTEN_SELECT, FLATTEN_IGNORE)
-    f(rebuild(A; data))
+    _restore_filearrays(f(rebuild(A; data)), fas, oas)
+end
+
+_restore_filearrays(result, fas, oas) = result
+function _restore_filearrays(result::AbstractRaster, fas, oas)
+    opened = Union{map(typeof, oas)...}
+    data = Flatten.modify(parent(result), opened, FLATTEN_IGNORE) do array
+        i = findfirst(x -> x === array, oas)
+        isnothing(i) ? array : fas[i]
+    end
+    return rebuild(result; data)
 end
 
 # Concrete implementation ######################################################
