@@ -28,19 +28,26 @@ function _write_zarr(write_store, filename, append, force)
         return write_store(filename)
     end
 
-    islink(filename) && throw(ArgumentError("Cannot overwrite a Zarr store through a symbolic link: $filename"))
+    # Trailing separators affect both symbolic-link detection and the parent path.
+    destination = filename
+    while basename(destination) in ("", ".")
+        parent = dirname(destination)
+        (isempty(parent) || parent == destination) && break
+        destination = parent
+    end
+    islink(destination) && throw(ArgumentError("Cannot overwrite a Zarr store through a symbolic link: $filename"))
     # Confirm this is a Zarr dataset before moving it out of the way.
-    close(ZD.ZarrDataset(filename))
-    staging = mktempdir(dirname(abspath(filename)); cleanup=false)
+    close(ZD.ZarrDataset(destination))
+    staging = mktempdir(dirname(realpath(destination)); cleanup=false)
     previous = joinpath(staging, "previous")
     replacement = joinpath(staging, "replacement")
     try
         write_store(replacement)
-        mv(filename, previous)
+        mv(destination, previous)
         try
-            mv(replacement, filename)
+            mv(replacement, destination)
         catch
-            mv(previous, filename)
+            mv(previous, destination)
             rethrow()
         end
         rm(previous; recursive=true)

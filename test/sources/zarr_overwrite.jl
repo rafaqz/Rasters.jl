@@ -16,9 +16,18 @@ using Rasters, Test, ZarrDatasets
         @test Array(Raster(path)) == Array(original)
         @test readdir(dir) == ["output.zarr"]
 
-        @test write(path, replacement; force=true) == path
+        with_separator = joinpath(path, "")
+        @test write(with_separator, replacement; force=true) == with_separator
         @test Array(Raster(path)) == Array(replacement)
         @test readdir(dir) == ["output.zarr"]
+
+        if !Sys.iswindows()
+            linked_path = joinpath(dir, "link.zarr")
+            symlink(path, linked_path)
+            @test_throws ArgumentError write(joinpath(linked_path, ""), original; force=true)
+            @test islink(linked_path)
+            @test Array(Raster(path)) == Array(replacement)
+        end
 
         unrelated = mkdir(joinpath(dir, "unrelated.zarr"))
         keep = joinpath(unrelated, "keep.txt")
