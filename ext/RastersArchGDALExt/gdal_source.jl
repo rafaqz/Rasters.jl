@@ -597,7 +597,13 @@ function _extensiondriver(filename::AbstractString)
 end
 
 # Permute dims unless they match the normal GDAL dimension order
-_maybe_permute_to_gdal(A) = _maybe_permute_to_gdal(A, DD.dims(A, GDAL_DIM_ORDER))
+function _maybe_permute_to_gdal(A)
+    gdal_dims = DD.dims(A, GDAL_DIM_ORDER)
+    length(gdal_dims) == ndims(A) || throw(ArgumentError(
+        "GDAL raster output supports two spatial dimensions (X and Y) and an optional Band dimension"
+    ))
+    return _maybe_permute_to_gdal(A, gdal_dims)
+end
 _maybe_permute_to_gdal(A, dims::Tuple) = A
 _maybe_permute_to_gdal(A, dims::Tuple{<:XDim,<:YDim,<:Band}) = permutedims(A, dims)
 _maybe_permute_to_gdal(A, dims::Tuple{<:XDim,<:YDim}) = permutedims(A, dims)
