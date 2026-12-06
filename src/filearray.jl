@@ -4,8 +4,11 @@
 Filearray is a DiskArrays.jl `AbstractDiskArray`. Instead of holding
 an open object, it just holds a filename string that is opened lazily
 when it needs to be read.
+
+The `source` is kept so its keywords are used every time the file is reopened.
 """
 struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications} <: DiskArrays.AbstractDiskArray{T,N}
+    source::S
     filename::String
     size::NTuple{N,Int}
     name::Na
@@ -16,6 +19,7 @@ struct FileArray{S,T,N,Na,G,EC,HC,M<:AbstractModifications} <: DiskArrays.Abstra
     write::Bool
 end
 function FileArray{S,T,N}(
+    source::S,
     filename,
     size::NTuple{N,Int},
     name::Na,
@@ -26,28 +30,19 @@ function FileArray{S,T,N}(
     write::Bool,
 ) where {S,T,N,Na,G,EC,HC,M}
     FileArray{S,T,N,Na,G,EC,HC,M}(
-        String(filename), size, name, group, eachchunk, haschunks, mod, write
+        source, String(filename), size, name, group, eachchunk, haschunks, mod, write
     )
 end
-function FileArray{S,T,N}(filename::AbstractString, size::Tuple;
+function FileArray(source::S, var::AbstractArray{<:Any,N}, filename::AbstractString;
     name=nokw,
     group=nokw,
-    eachchunk=size,
-    haschunks=DA.Unchunked(),
     mod,
-    write=false
-) where {S,T,N}
+    write=false,
+) where {S,N}
+    T = _mod_eltype(var, mod)
     name = isnokw(name) ? nothing : name
     group = isnokw(group) ? nothing : group
-    FileArray{S,T,N}(filename, size, name, group, eachchunk, haschunks, mod, write)
-end
-function FileArray{S}(
-    var::AbstractArray{<:Any,N}, filename; mod, kw...
-) where {S,N}
-    eachchunk = DA.eachchunk(var)
-    haschunks = DA.haschunks(var)
-    T = _mod_eltype(var, mod)
-    return FileArray{S,T,N}(filename, size(var); eachchunk, haschunks, mod, kw...)
+    FileArray{S,T,N}(source, filename, size(var), name, group, DA.eachchunk(var), DA.haschunks(var), mod, write)
 end
 
 # FileArray has S, T and N parameters not recoverable from fields
@@ -61,8 +56,8 @@ DA.eachchunk(A::FileArray) = A.eachchunk
 DA.haschunks(A::FileArray) = A.haschunks
 
 # Run function `f` on the result of _open for the file type
-function Base.open(f::Function, A::FileArray{S}; write=A.write, kw...) where S
-    _open(f, S(), filename(A); name=name(A), group=A.group, write, mod=mod(A), kw...)
+function Base.open(f::Function, A::FileArray; write=A.write, kw...)
+    _open(f, A.source, filename(A); name=name(A), group=A.group, write, mod=mod(A), kw...)
 end
 
 function DA.readblock!(A::FileArray, dst, r::AbstractUnitRange...)

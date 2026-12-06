@@ -19,7 +19,7 @@ end
 OpenStack{X,K,T}(dataset::DS, mods::M) where {X,K,T,DS,M} =
     OpenStack{X,K,T,DS,M}(dataset, mods)
 function Base.open(f::Function, fs::FileStack{S,K,T}) where {S,K,T}
-    _open(S(), filename(fs); group=fs.group) do ds
+    _open(fs.source, filename(fs); group=fs.group) do ds
         f(OpenStack{S,K,T}(ds, fs.mods))
     end
 end
