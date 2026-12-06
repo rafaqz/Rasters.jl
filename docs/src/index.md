@@ -26,6 +26,9 @@ features:
   - title: 💥💠 Core Functionality
     details: Defines common types and methods for reading, writing, and manipulating rasterized spatial data. <a class="highlight-link">Rasters.jl</a> provides unified data handling through types like <a class="highlight-link">Raster</a>, <a class="highlight-link">RasterStack</a>, and <a class="highlight-link">RasterSeries</a>, offering seamless abstraction regardless of storage backend.
     link: /manual/methods
+  - title: Dimensional operations
+    details: Select, reduce, and crop a raster by named dimensions.
+    link: /manual/methods#dimensional-operations
   - title: ⚙️ Data-Source Abstraction
     details: Rasters provides a standardized interface that enables various data source types to be used with consistent syntax. The data can include <a class="highlight-link">GeoTIFF</a> or <a class="highlight-link">NetCDF</a> files, in-memory Arrays, or <a class="highlight-link">CuArrays</a> on the <a class="highlight-link">GPU</a>—all of which will behave in the same way.
     link: /manual/data_sources
