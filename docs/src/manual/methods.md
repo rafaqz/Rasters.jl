@@ -1,3 +1,25 @@
+## Dimensional operations
+
+Rasters re-exports [DimensionalData.jl](https://rafaqz.github.io/DimensionalData.jl/stable/)
+selectors and dimension types, so you can subset and reduce a raster by named
+dimensions. See DimensionalData's guides for [selectors](https://rafaqz.github.io/DimensionalData.jl/stable/selectors)
+and [groupby](https://rafaqz.github.io/DimensionalData.jl/stable/groupby), and
+its [API reference](https://rafaqz.github.io/DimensionalData.jl/stable/api/reference)
+for metadata and object changes such as `set`. Rasters adds spatial methods
+such as [`crop`](@ref), which work with the same X and Y lookups.
+
+For example, select the first two time steps by their coordinate values, take
+their mean, and crop the resulting spatial raster to a smaller extent.
+
+````@example dimensional_operations
+using Rasters, Statistics
+
+observations = Raster(reshape(1:36, 4, 3, 3), (X(10:13), Y(20:22), Ti(2000:2002)));
+subset = observations[Ti=Between(2000, 2001)];
+average = dropdims(mean(subset; dims=Ti); dims=Ti);
+crop(average; to=(X(11:12), Y(20:21)))
+````
+
 ## Point, polygon and table operations
    
 | Methods                   | Description                                                                  |
