@@ -373,9 +373,7 @@ function _raster(ds;
         # Define or load the data array
         data_out = if lazy
             # Define a lay FileArray
-            FileArray{typeof(source)}(var, filename;
-                name=name1, group, mod, write
-            )
+            FileArray(source, var, filename; name=name1, group, mod, write)
         else
             modvar = _maybe_modify(var, mod)
             # Check the data will fit in memory
