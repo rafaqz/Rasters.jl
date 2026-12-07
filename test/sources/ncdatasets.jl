@@ -50,6 +50,12 @@ end
     @time eagerarray = Raster(ncsingle; lazy=false)
     @test_throws ArgumentError Raster("notafile.nc")
 
+    @testset "home-relative filename" begin
+        path = joinpath("~", relpath(abspath(ncsingle), homedir()))
+        @test isequal(Raster(path), ncarray)
+        @test isequal(read(Raster(path; lazy=true)), ncarray)
+    end
+
     @testset "Raster from dataset" begin
         ds = NCDatasets.Dataset(ncsingle)
         var = CommonDataModel.variable(ds, "tos")
