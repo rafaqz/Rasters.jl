@@ -27,9 +27,9 @@ RasterDataSources = "3cb90ccd-e1b6-4867-9617-4276c8b2ca36"
 Rasters = "a3a2b9e3-a471-40c9-b274-f788e487c689"
 Shapefile = "8e980c4a-a4fe-5da2-b3a7-4b4b0353a2f4"
 SpeciesDistributionModels = "3ef73bbf-0321-4d3b-9a2e-5fbebc8e35da"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 
 [sources]
 Rasters = {path = ".."}
 SpeciesDistributionModels = {rev = "main", url = "https://github.com/tiemvanderdeure/SpeciesDistributionModels.jl/"}
-Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
