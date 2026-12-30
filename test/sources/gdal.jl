@@ -534,6 +534,21 @@ gdalpath = maybedownload(url)
             rm(filename)
         end
 
+        @testset "write scale and offset without missingval" begin
+            A = Raster(fill(5.0, X(1.0:2.0), Y(2.0:-1.0:1.0)))
+            @test isnothing(missingval(A))
+            filename = tempname() * ".tif"
+            write(filename, A; scale=2.0, offset=1.0)
+            @test metadata(Raster(filename))["scale"] == 2.0
+            @test metadata(Raster(filename))["offset"] == 1.0
+            @test all(Raster(filename; scaled=false) .== 2.0)
+            @test all(Raster(filename) .== 5.0)
+            write(filename, A; offset=1.0, force=true)
+            @test metadata(Raster(filename))["offset"] == 1.0
+            @test all(Raster(filename) .== 5.0)
+            rm(filename)
+        end
+
         @testset "write other eltypes" begin
             tests = (
                 UInt8.(gdalarray),

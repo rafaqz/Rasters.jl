@@ -548,12 +548,14 @@ function _set_dataset_properties!(dataset::AGDataset, dims::Tuple, missingval, s
     gt = RA.dims2geotransform(x, y)
     AG.setgeotransform!(dataset, gt)
 
-    if !RA.isnokwornothing(missingval)
+    if !all(RA.isnokwornothing, (missingval, scale, offset))
         bands = hasdim(dims, Band) ? axes(DD.dims(dims, Band), 1) : 1
         for i in bands
             rasterband = AG.getband(dataset, i)
             (RA.isnokw(offset) || isnothing(offset)) || AG.setoffset!(rasterband, offset)
             (RA.isnokw(scale) || isnothing(scale)) || AG.setscale!(rasterband, scale)
+            # scale and offset don't depend on there being a missing value
+            RA.isnokwornothing(missingval) && continue
             # Set the missing value/nodataval. This is a little complicated
             # because gdal has separate method for 64 bit integers
             if missingval isa Int64
