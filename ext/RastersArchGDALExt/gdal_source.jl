@@ -548,7 +548,7 @@ function _set_dataset_properties!(dataset::AGDataset, dims::Tuple, missingval, s
     gt = RA.dims2geotransform(x, y)
     AG.setgeotransform!(dataset, gt)
 
-    if !all(RA.isnokwornothing, (missingval, scale, offset))
+    if any(!(RA.isnokwornothing), (missingval, scale, offset))
         bands = hasdim(dims, Band) ? axes(DD.dims(dims, Band), 1) : 1
         for i in bands
             rasterband = AG.getband(dataset, i)
